@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Path of Kings</title>
+  <style>
+    body { margin: 0; background: #222; color: white; font-family: Arial; text-align:center;}
+    canvas { background: #3a7a3a; display:block; margin:auto; }
+  </style>
+</head>
+<body>
+
+<h2>⚔️ Path of Kings ⚔️</h2>
+<p>Draw paths to command your army!</p>
+<p id="timer">Time: 20</p>
+<p id="score">Score: 0</p>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let path = [];
+let units = [];
+let enemies = [];
+let drawing = false;
+let time = 20;
+let score = 0;
+
+// Spawn player units
+for (let i = 0; i < 5; i++) {
+  units.push({x:50, y:200 + i*10, speed:1.5});
+}
+
+// Spawn enemies
+for (let i = 0; i < 5; i++) {
+  enemies.push({x:350, y:200 + i*10, speed:1});
+}
+
+// Mouse controls
+canvas.addEventListener("mousedown", () => {
+  drawing = true;
+  path = [];
+});
+
+canvas.addEventListener("mouseup", () => {
+  drawing = false;
+});
+
+canvas.addEventListener("mousemove", (e) => {
+  if (drawing) {
+    const rect = canvas.getBoundingClientRect();
+    path.push({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    });
+  }
+});
+
+// Game loop
+function update() {
+  ctx.clearRect(0,0,400,400);
+
+  // Draw path
+  ctx.beginPath();
+  ctx.strokeStyle = "yellow";
+  for (let i=0;i<path.length;i++){
+    if(i===0) ctx.moveTo(path[i].x, path[i].y);
+    else ctx.lineTo(path[i].x, path[i].y);
+  }
+  ctx.stroke();
+
+  // Move player units
+  units.forEach(u => {
+    if (path.length > 0) {
+      let target = path[0];
+      let dx = target.x - u.x;
+      let dy = target.y - u.y;
+      let dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist > 2) {
+        u.x += dx/dist * u.speed;
+        u.y += dy/dist * u.speed;
+      }
+    }
+
+    ctx.fillStyle = "blue";
+    ctx.fillRect(u.x-5,u.y-5,10,10);
+  });
+
+  // Move enemies
+  enemies.forEach(e => {
+    let dx = 50 - e.x;
+    let dy = 200 - e.y;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    e.x += dx/dist * e.speed;
+    e.y += dy/dist * e.speed;
+
+    ctx.fillStyle = "red";
+    ctx.fillRect(e.x-5,e.y-5,10,10);
+  });
+
+  // Collisions
+  units.forEach((u, ui) => {
+    enemies.forEach((e, ei) => {
+      let dx = u.x - e.x;
+      let dy = u.y - e.y;
+      if (Math.sqrt(dx*dx+dy*dy) < 10) {
+        units.splice(ui,1);
+        enemies.splice(ei,1);
+        score += 10;
+      }
+    });
+  });
+
+  document.getElementById("score").innerText = "Score: " + score;
+
+  requestAnimationFrame(update);
+}
+
+// Timer
+setInterval(() => {
+  time--;
+  document.getElementById("timer").innerText = "Time: " + time;
+
+  if (time <= 0) {
+    alert("Game Over! Score: " + score);
+    location.reload();
+  }
+}, 1000);
+
+update();
+</script>
+
+</body>
+</html>
